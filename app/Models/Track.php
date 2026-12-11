@@ -18,4 +18,12 @@ class Track extends Model
         'display',
         'plays_count',
     ];
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 }

@@ -28,3 +28,7 @@ Route::middleware([
 Route::get('/home', [HomeController::class, 'index'])->name('home');
 
 Route::get('/tracks', [TrackController::class, 'index'])->name('tracks.index');
+Route::get('/tracks/create', [TrackController::class, 'create'])->name('tracks.create');
+Route::post('/tracks', [TrackController::class, 'store'])->name('tracks.store');
+Route::get('/tracks/{track}/edit', [TrackController::class, 'edit'])->name('tracks.edit');
+Route::put('/tracks/{track}', [TrackController::class, 'update'])->name('tracks.update');
