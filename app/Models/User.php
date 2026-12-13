@@ -77,4 +77,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(ApiKey::class);
     }
+
+    /**
+     * Get the playlists of the user.
+     *
+     * @return HasMany<Playlist, $this>
+     */
+    public function playlists(): HasMany
+    {
+        return $this->hasMany(Playlist::class);
+    }
 }
