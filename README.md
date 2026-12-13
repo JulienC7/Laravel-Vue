@@ -1,58 +1,96 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# App Music - TD Clé API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Projet du cours Laravel / VueJS (IIM). C'est une petite appli de musique : on peut ajouter des musiques avec leur pochette, les écouter, les modifier, et chaque utilisateur a des playlists.
 
-## About Laravel
+Le TD consistait à ajouter des clés API pour que les utilisateurs puissent récupérer leurs playlists en JSON depuis une autre application.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Stack : Laravel 13, Jetstream (Inertia + Vue 3), Tailwind, SQLite.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Installation
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+git clone https://github.com/JulienC7/Laravel-Vue.git
+cd Laravel-Vue
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Le site tourne ensuite sur http://localhost:8000.
 
-## Contributing
+Le seed crée un compte de test (`test@example.com` / `password`), 50 musiques et quelques playlists par utilisateur.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Ce qui a été fait pour le TD
 
-## Code of Conduct
+- Table `api_keys` (id, uuid, user_id, name, key, timestamps) et modèle `ApiKey`.
+- Page "Clés API" dans le dashboard (lien dans le menu en haut) : liste des clés, création, changement du nom, suppression. Un utilisateur ne voit et ne peut modifier que ses propres clés (policy `ApiKeyPolicy`).
+- Route `GET /api/playlists` qui renvoie les playlists de l'utilisateur avec leurs musiques.
+- Middleware `EnsureValidApiKey` sur cette route : il lit le header `x-api-key`, cherche la clé correspondante et connecte son propriétaire pour la requête. Sans header ou avec une mauvaise clé, l'API répond en 401.
+- Bonus : la clé est stockée hashée (sha256) dans la base. Elle n'est affichée qu'une seule fois, juste après la création. Si on la perd, il faut en créer une nouvelle.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Pour que la route API ait quelque chose à renvoyer, j'ai aussi ajouté les playlists : table `playlists`, table pivot `playlist_track` (avec un `play_count`) et les relations entre User, Playlist et Track.
 
-## Security Vulnerabilities
+## Tester l'API
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. Se connecter, aller dans "Clés API" et créer une clé.
+2. Copier la clé affichée (elle ne sera plus visible ensuite).
+3. Appeler l'API avec la clé dans le header :
 
-## License
+```
+curl -H "x-api-key: VOTRE_CLE" http://localhost:8000/api/playlists
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Sous PowerShell, utiliser `curl.exe` au lieu de `curl`.
+
+Exemple de réponse :
+
+```json
+{
+    "data": [
+        {
+            "slug": "ma-playlist-x8k2pq",
+            "title": "Ma playlist",
+            "created_at": "2026-12-13T18:20:00.000000Z",
+            "updated_at": "2026-12-13T18:20:00.000000Z",
+            "tracks": [
+                {
+                    "uuid": "trk-0e89966a-1c28-4ffd-9ba9-d33fa663ebfc",
+                    "title": "Titre de la musique",
+                    "artist": "Nom de l'artiste",
+                    "music_url": "http://localhost:8000/storage/tracks/musics/....mp3",
+                    "image_url": "http://localhost:8000/storage/tracks/images/....jpg",
+                    "plays_count": 5507,
+                    "play_count": 119
+                }
+            ]
+        }
+    ]
+}
+```
+
+## Tests
+
+```
+php artisan test
+```
+
+Les tests utilisent une base SQLite en mémoire, donc ils ne touchent pas à la base de dev. Les fichiers liés au TD :
+
+- `tests/Feature/ApiKeyModelTest.php`
+- `tests/Feature/ApiKeyCrudTest.php`
+- `tests/Feature/ApiPlaylistsTest.php`
+
+## Fichiers principaux
+
+- `app/Models/ApiKey.php`, `app/Models/Playlist.php`
+- `app/Http/Controllers/ApiKeyController.php`
+- `app/Http/Controllers/Api/PlaylistController.php`
+- `app/Http/Middleware/EnsureValidApiKey.php`
+- `app/Http/Resources/PlaylistResource.php`, `TrackResource.php`
+- `resources/js/Pages/ApiKeys/`
+- `routes/web.php`, `routes/api.php`
