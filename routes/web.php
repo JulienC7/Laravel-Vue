@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\TrackController;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,8 @@ Route::middleware([
     Route::get('/dashboard', function () {
         return Inertia::render('Dashboard');
     })->name('dashboard');
+
+    Route::resource('api-keys', ApiKeyController::class)->except('show');
 });
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');

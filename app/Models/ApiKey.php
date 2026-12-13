@@ -17,7 +17,6 @@ class ApiKey extends Model
     use HasUuids;
 
     protected $fillable = [
-        'user_id',
         'name',
         'key',
     ];
