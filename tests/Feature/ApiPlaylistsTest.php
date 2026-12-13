@@ -20,12 +20,12 @@ it('rejects an unknown api key', function () {
 });
 
 it('returns the playlists of the key owner with their tracks', function () {
-    $apiKey = ApiKey::factory()->create();
+    $apiKey = ApiKey::factory()->create(['key' => 'ma-cle-en-clair']);
     $playlist = Playlist::factory()->for($apiKey->user)->create(['title' => 'Ma playlist']);
     $track = Track::factory()->create();
     $playlist->tracks()->attach($track, ['play_count' => 12]);
 
-    $this->getJson('/api/playlists', ['x-api-key' => $apiKey->key])
+    $this->getJson('/api/playlists', ['x-api-key' => 'ma-cle-en-clair'])
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.slug', $playlist->slug)
@@ -36,18 +36,23 @@ it('returns the playlists of the key owner with their tracks', function () {
 });
 
 it('does not return the playlists of other users', function () {
-    $apiKey = ApiKey::factory()->create();
+    ApiKey::factory()->create(['key' => 'ma-cle-en-clair']);
     Playlist::factory()->for(User::factory())->create();
 
-    $this->getJson('/api/playlists', ['x-api-key' => $apiKey->key])
+    $this->getJson('/api/playlists', ['x-api-key' => 'ma-cle-en-clair'])
         ->assertOk()
         ->assertJsonCount(0, 'data');
 });
 
 it('stops working once the api key is deleted', function () {
-    $apiKey = ApiKey::factory()->create();
-    $key = $apiKey->key;
+    $apiKey = ApiKey::factory()->create(['key' => 'ma-cle-en-clair']);
     $apiKey->delete();
 
-    $this->getJson('/api/playlists', ['x-api-key' => $key])->assertUnauthorized();
+    $this->getJson('/api/playlists', ['x-api-key' => 'ma-cle-en-clair'])->assertUnauthorized();
+});
+
+it('rejects the stored hash used as a key', function () {
+    $apiKey = ApiKey::factory()->create(['key' => 'ma-cle-en-clair']);
+
+    $this->getJson('/api/playlists', ['x-api-key' => $apiKey->getRawOriginal('key')])->assertUnauthorized();
 });

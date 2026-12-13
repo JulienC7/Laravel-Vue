@@ -19,7 +19,8 @@ it('lists only the api keys of the logged in user', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('ApiKeys/Index')
             ->has('apiKeys', 1)
-            ->where('apiKeys.0.uuid', $ownKey->uuid));
+            ->where('apiKeys.0.uuid', $ownKey->uuid)
+            ->missing('apiKeys.0.key'));
 });
 
 it('displays the creation form', function () {
@@ -29,17 +30,26 @@ it('displays the creation form', function () {
         ->assertInertia(fn (Assert $page) => $page->component('ApiKeys/Create'));
 });
 
-it('creates an api key for the logged in user', function () {
+it('creates an api key and shows the plain key only once', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->post(route('api-keys.store'), ['name' => 'Application mobile'])
-        ->assertRedirect(route('api-keys.index'));
+        ->assertRedirect(route('api-keys.index'))
+        ->assertSessionHas('plainKey');
 
+    $plainKey = $response->getSession()->get('plainKey');
     $apiKey = $user->apiKeys()->sole();
 
     expect($apiKey->name)->toBe('Application mobile')
-        ->and($apiKey->key)->toHaveLength(64);
+        ->and($plainKey)->toHaveLength(64)
+        ->and($apiKey->getRawOriginal('key'))->toBe(hash('sha256', $plainKey));
+
+    $this->get(route('api-keys.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('flash.plainKey', $plainKey));
+
+    $this->get(route('api-keys.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('flash.plainKey', null));
 });
 
 it('ignores a user_id sent with the form', function () {

@@ -26,9 +26,14 @@ class ApiKeyController extends Controller
 
     public function store(ApiKeyRequest $request): RedirectResponse
     {
-        $request->user()->apiKeys()->create($request->validated());
+        $plainKey = ApiKey::generateKey();
 
-        return redirect()->route('api-keys.index');
+        $request->user()->apiKeys()->create([
+            ...$request->validated(),
+            'key' => $plainKey,
+        ]);
+
+        return redirect()->route('api-keys.index')->with('plainKey', $plainKey);
     }
 
     public function edit(ApiKey $apiKey): Response

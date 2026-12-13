@@ -23,7 +23,7 @@ class EnsureValidApiKey
             return response()->json(['message' => 'Clé API manquante : ajoutez le header x-api-key.'], 401);
         }
 
-        $apiKey = ApiKey::with('user')->firstWhere('key', $key);
+        $apiKey = ApiKey::findByPlainKey($key);
 
         if ($apiKey === null) {
             return response()->json(['message' => 'Clé API invalide.'], 401);

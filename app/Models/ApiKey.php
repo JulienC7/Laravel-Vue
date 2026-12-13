@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\ApiKeyFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,21 +23,48 @@ class ApiKey extends Model
     ];
 
     /**
-     * Fill the "key" column with a random string when none is given.
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
      */
-    protected static function booted(): void
-    {
-        static::creating(function (ApiKey $apiKey): void {
-            $apiKey->key ??= static::generateKey();
-        });
-    }
+    protected $hidden = [
+        'key',
+    ];
 
     /**
-     * Generate a new random API key.
+     * Generate a new random API key, in plain text.
      */
     public static function generateKey(): string
     {
         return Str::random(64);
+    }
+
+    /**
+     * Hash a plain text API key the way it is stored in the database.
+     */
+    public static function hashKey(string $plainKey): string
+    {
+        return hash('sha256', $plainKey);
+    }
+
+    /**
+     * Find the API key matching a plain text key.
+     */
+    public static function findByPlainKey(string $plainKey): ?self
+    {
+        return static::firstWhere('key', static::hashKey($plainKey));
+    }
+
+    /**
+     * Hash the key before saving it: only its hash is stored.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function key(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $plainKey): string => static::hashKey($plainKey),
+        );
     }
 
     /**

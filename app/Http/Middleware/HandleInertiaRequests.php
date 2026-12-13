@@ -37,7 +37,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            'flash' => [
+                'plainKey' => fn () => $request->session()->get('plainKey'),
+            ],
         ];
     }
 }
